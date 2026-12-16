@@ -61,9 +61,26 @@ Round 3 — micro-variants on the streaming design, best of 7 interleaved:
   because it provably skips draining stale heap entries on
   shortcut-heavy maps at a cost of one increment per settled node.
 
+Round 4 — trivial maps and duplicate hubs:
+
+- Shortcut for maps with no roads or with every node a hub: consume the
+  road tokens from the stream, answer `"<distinct hubs> 0"`, build no
+  adjacency and run no Dijkstra. On a synthetic all-hubs case
+  (3× N=5000, M=25,000, S=N, ~75k roads) this measured 67.8–74.1 ms →
+  31.9–37.8 ms best-of-15 (shared-CPU VM, so ranges across runs);
+  interleaved A/B on sparse/dense/grid cases was neutral within noise
+  (one branch per map).
+- Duplicate-hub guard: a repeated hub previously entered the heap once
+  per occurrence, so duplicate pops inflated the settled count and
+  could trip the `settled == n` early exit before all reachable nodes
+  were settled (e.g. hubs `[0, 0, 0]` on a 0–1–2 chain answered
+  `2 5` instead of `3 17`). Hubs now enter the heap only on first
+  sighting (`dist[h]` still INF); cost is one check per hub (≤10/map),
+  ordinary-case timings unchanged within noise.
+
 ## Correctness
 
 - 3/3 public examples match their reference outputs byte for byte.
-- 607 cases vs an independent reference implementation (7 hand edge cases
+- 609 cases vs an independent reference implementation (9 hand edge cases
   + 600 random multi-map cases incl. zero weights, parallel roads,
-  self-loops, unreachable parts, M=0, S=N): all agree.
+  self-loops, unreachable parts, M=0, S=N, duplicate hubs): all agree.

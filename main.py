@@ -20,6 +20,12 @@ see BENCHMARKS.md):
   heap-free O(N^2) Dijkstra: ``min``/``index`` (C scans) pick the next
   node and one list comprehension relaxes its row.  This removes the
   parallel-road relaxations that dominate tiny dense maps.
+* Trivial maps skip the graph entirely: with no roads, or with every
+  node a hub, the answer is ``"<distinct hubs> 0"``.  The road tokens
+  still have to be consumed from the stream so the next map parses
+  correctly, but no adjacency list is built and no Dijkstra runs --
+  measured ~2x faster on an all-hubs map at hidden scale (75k roads),
+  at the cost of one branch per map on ordinary maps.
 * The answer is aggregated with C loops: ``dist.count(INF)`` for the
   unreachable count and ``sum(dist) - INF * unreachable`` for the total,
   instead of a Python loop over every node.
@@ -52,6 +58,15 @@ def solve(data):
         s = next(it)
         hubs = [next(it) for _ in range(s)]
         roads = islice(it, 3 * m)
+
+        if m == 0 or s == n and len(set(hubs)) == n:
+            # No roads, or every node is a hub: all hubs are reachable
+            # at distance 0 and nothing else is.  Consume the road
+            # tokens so the next map starts at the right place.
+            for _ in roads:
+                pass
+            out.append(f"{len(set(hubs))} 0")
+            continue
 
         if n <= 160 and m > 4 * n * n:
             # Dense map: keep only the cheapest parallel road per pair.
@@ -90,8 +105,14 @@ def solve(data):
         dist = [INF] * n
         heap = []
         for h in hubs:
-            dist[h] = 0
-            heap.append(h)             # packed entry (0 << 13) | hub
+            if dist[h]:
+                # First sighting of this hub (dist is still INF).
+                # A repeated hub must not enter the heap twice: the
+                # duplicate pop would count as another settled node
+                # and could trip the settled == n early exit before
+                # every reachable node was actually settled.
+                dist[h] = 0
+                heap.append(h)         # packed entry (0 << 13) | hub
         heapify(heap)
 
         settled = 0

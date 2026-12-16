@@ -41,6 +41,13 @@ paths chosen by map shape:
   removes the parallel-road relaxations that dominate tiny dense maps
   (measured ~19% faster on N=50, M=25,000 maps).
 
+Trivial maps (no roads, or every node a hub) skip the graph entirely:
+the road tokens are consumed from the stream so the next map parses
+correctly, but no adjacency is built and no Dijkstra runs (~2x faster
+on an all-hubs map at 75k roads). Repeated hubs are also guarded: a
+duplicate hub never enters the heap twice, so it cannot inflate the
+settled-node count and trip the early exit prematurely.
+
 Zero-length roads, self-loops, parallel roads and unreachable components
 need no special cases: relaxations only fire on strict improvement, and
 unreachable nodes simply keep the `INF` sentinel.
@@ -68,9 +75,10 @@ edge decoding, and `eval`-based parsing (10x slower than `map(int, …)`).
 ## Verification
 
 - All 3 public examples reproduce their reference `.out` files exactly.
-- 607 correctness cases pass against an independent reference
-  implementation: 7 hand-written edge cases (single node, M=0, S=N,
-  self-loops, zero-length roads, parallel roads, isolated hub) plus 600
+- 609 correctness cases pass against an independent reference
+  implementation: 9 hand-written edge cases (single node, M=0, S=N,
+  self-loops, zero-length roads, parallel roads, isolated hub,
+  duplicate hubs, every node a hub) plus 600
   random multi-map cases covering dense-branch sizes and weight ranges
   0, 0–1, 0–5, 0–100 and 0–10^6. A compact version lives in
   `tests/test_solve.py`.

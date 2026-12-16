@@ -29,10 +29,11 @@ with the program copied to a world-traversable directory:
 ## Correctness sweep
 
 `tests/test_solve.py` compares against an independent textbook Dijkstra:
-7 hand edge cases (single node, M=0, S=N, self-loops, zero-length roads,
-parallel roads, isolated hub, max-length roads) and 600 seeded random
+9 hand edge cases (single node, M=0, S=N, self-loops, zero-length roads,
+parallel roads, isolated hub, max-length roads, duplicate hubs, every
+node a hub) and 600 seeded random
 multi-map cases spanning dense-branch sizes (N up to 300, up to 50·N
-roads) and weight ranges 0, 0–1, 0–5, 0–100, 0–10^6. All 607 agree.
+roads) and weight ranges 0, 0–1, 0–5, 0–100, 0–10^6. All 609 agree.
 
 ## Tuning decisions locked in
 
